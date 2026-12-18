@@ -93,7 +93,7 @@
             <div>
               <p class="section-label">Latest API response</p>
               <h2 id="results-title"><span id="student-name">Indy</span>’s dashboard</h2>
-              <p class="fetched-at">Fetched <time id="fetched-at"></time></p>
+              <p class="fetched-at">Fetched <time id="fetched-at"></time><span id="retrieval-details"></span></p>
             </div>
             <div class="verified-badge" id="verified-badge">API RESULT</div>
           </div>
@@ -135,6 +135,27 @@
                 <tbody id="skills-body"></tbody>
               </table>
               <p class="empty-table" id="skills-empty" hidden>No skill-progress records were recognized.</p>
+            </div>
+          </section>
+
+          <section class="data-section" id="analysis-section" aria-labelledby="analysis-title" hidden>
+            <div class="data-heading">
+              <div><p class="section-label">Local review signals · No AI</p><h3 id="analysis-title">Potential patterns to review</h3></div>
+            </div>
+            <p class="section-explainer">Factual signals only. Repeated wrong answers are not, by themselves, evidence of a misconception.</p>
+            <div class="analysis-grid" id="analysis-cards"></div>
+          </section>
+
+          <section class="data-section" id="questions-section" aria-labelledby="questions-title" hidden>
+            <div class="data-heading">
+              <div><p class="section-label">Question-level API data</p><h3 id="questions-title">Question review</h3></div>
+              <span id="question-details-count">0 records</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Date</th><th scope="col">Skill / prompt</th><th scope="col">Indy’s answer</th><th scope="col">Correct answer</th><th scope="col">Result</th></tr></thead>
+                <tbody id="question-details-body"></tbody>
+              </table>
             </div>
           </section>
         </section>

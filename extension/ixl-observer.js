@@ -3,10 +3,9 @@
   if (window.__ixlPocObserverInstalled) return;
   window.__ixlPocObserverInstalled = true;
 
-  const MAX_CAPTURES = 100;
-  const MAX_BODY_CHARACTERS = 1_500_000;
+  const MAX_CAPTURES = 160;
+  const MAX_BODY_CHARACTERS = 4_000_000;
   const AUTH_PATH = /(?:^|\/)(?:login|log-in|signin|signininfo|sign-in|logout|signout|auth|oauth|sso|password|token)(?:\/|$)/i;
-  const EXCLUDED_PATH = /(?:^|\/)analytics\/solution(?:\/|$)/i;
   const QUESTIONS_LOG_PATH = "/analytics/questions-log/run";
   const MUTATION_PATH = /(?:^|\/)(?:create|update|delete|remove|submit|answer|save|start|stop|reset|set|edit|invite|purchase)(?:\/|$)/i;
   const QUERY_POST = /(?:analytics|report|query|summary|progress|usage|activity|skill|history)/i;
@@ -34,7 +33,7 @@
       const raw = typeof input === "string" || input instanceof URL ? input : input?.url;
       const url = new URL(raw, location.href);
       if (url.protocol !== "https:" || !(url.hostname === "ixl.com" || url.hostname.endsWith(".ixl.com"))) return null;
-      if (AUTH_PATH.test(url.pathname) || EXCLUDED_PATH.test(url.pathname)) return null;
+      if (AUTH_PATH.test(url.pathname)) return null;
       for (const key of url.searchParams.keys()) {
         if (isSensitiveKey(key)) return null;
       }
@@ -50,7 +49,7 @@
 
   function redactJson(value, depth = 0, state = { count: 0 }) {
     if (value === null || typeof value !== "object") return value;
-    if (depth > 12 || state.count > 40000) return "[truncated]";
+    if (depth > 16 || state.count > 120000) return "[truncated]";
     if (Array.isArray(value)) {
       return value.slice(0, 1000).map((item) => {
         state.count += 1;
@@ -60,16 +59,11 @@
     const result = {};
     for (const [key, child] of Object.entries(value)) {
       state.count += 1;
-      if (state.count > 40000) {
+      if (state.count > 120000) {
         result.__truncated = true;
         break;
       }
-      if (normalizedKey(key) === "problems" && Array.isArray(child)) {
-        // Preserve only the count needed for session totals, never question content.
-        result[key] = Array(child.length).fill(null);
-      } else {
-        result[key] = isSensitiveKey(key) ? "[redacted]" : redactJson(child, depth + 1, state);
-      }
+      result[key] = isSensitiveKey(key) ? "[redacted]" : redactJson(child, depth + 1, state);
     }
     return result;
   }
@@ -250,6 +244,21 @@
     }
   }
 
+  async function replayTemplateBatch(templates) {
+    const safeTemplates = templates.slice(0, 40).map((template, index) => ({
+      id: String(template.captureId || template.id || `template-${index}`).slice(0, 120),
+      method: String(template.method || "GET").toUpperCase(),
+      url: String(template.url || "").slice(0, 8192),
+      requestBody: template.requestBody,
+      requestBodyOmitted: Boolean(template.requestBodyOmitted),
+    }));
+    const results = [];
+    for (let index = 0; index < safeTemplates.length; index += 4) {
+      results.push(...await Promise.all(safeTemplates.slice(index, index + 4).map((template) => replayCapture(template))));
+    }
+    return results;
+  }
+
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== location.origin) return;
     const message = event.data;
@@ -264,6 +273,13 @@
       captures.splice(0).forEach((capture) => capturesById.delete(capture.id));
       overrideUntil = 0;
       post("CLEARED", message.commandId);
+      return;
+    }
+    if (message.type === "REPLAY_TEMPLATES") {
+      const templates = Array.isArray(message.templates) ? message.templates : [];
+      replayTemplateBatch(templates).then((replays) => {
+        post("REPLAY_RESULTS", message.commandId, { replays });
+      });
       return;
     }
     if (message.type === "REPLAY_CAPTURES") {

@@ -1,3 +1,5 @@
+import { normalizeQuestionData } from "./questions.js";
+
 const AUTH_PATH_PATTERN = /(?:^|\/)(?:login|log-in|signin|signininfo|sign-in|logout|signout|auth|oauth|sso|password|token)(?:\/|$)/i;
 const QUESTIONS_LOG_PATH = "/analytics/questions-log/run";
 const MUTATION_PATH_PATTERN = /(?:^|\/)(?:create|update|delete|remove|submit|answer|save|start|stop|reset|set|edit|invite|purchase)(?:\/|$)/i;
@@ -526,5 +528,10 @@ export function normalizeIxlData(replays, captures, studentName = "Indy") {
       const kinds = replay.kinds || (capture ? classifyCapture(capture).kinds : []);
       return { response: replay.response, capture, kinds };
     });
-  return normalizeResponses(entries, studentName);
+  const data = normalizeResponses(entries, studentName);
+  const questionData = normalizeQuestionData(replays, captures, studentName);
+  data.questions = questionData.questions;
+  data.analysis = questionData.analysis;
+  data.warnings.push(...questionData.warnings);
+  return data;
 }

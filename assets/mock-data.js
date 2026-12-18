@@ -14,6 +14,15 @@ export const syntheticData = {
     { id: "sample-s3", name: "Multiply decimals by whole numbers", subject: "Math", smartScore: 82, proficiency: "Developing", questions: 39, minutes: 28.4, lastPracticed: "2026-12-16T19:20:00.000Z" },
     { id: "sample-s4", name: "Add fractions with unlike denominators", subject: "Math", smartScore: 74, proficiency: "Developing", questions: 31, minutes: 24.1, lastPracticed: "2026-12-14T20:10:00.000Z" },
   ],
+  questions: [
+    { id: "sample-q1", sessionId: "sample-a3", solutionId: "sample-solution-1", skill: "Add fractions with unlike denominators", date: "2026-12-14T20:10:00.000Z", prompt: "Synthetic: What is 1/3 + 1/6?", studentAnswer: "2/9", correctAnswer: "1/2", isCorrect: false, questionType: "Short answer", misconception: "Added denominators" },
+    { id: "sample-q2", sessionId: "sample-a3", solutionId: "sample-solution-2", skill: "Add fractions with unlike denominators", date: "2026-12-14T20:11:00.000Z", prompt: "Synthetic: What is 1/4 + 1/8?", studentAnswer: "2/12", correctAnswer: "3/8", isCorrect: false, questionType: "Short answer", misconception: "Added denominators" },
+    { id: "sample-q3", sessionId: "sample-a1", solutionId: "sample-solution-3", skill: "Multiply decimals by whole numbers", date: "2026-12-16T19:20:00.000Z", prompt: "Synthetic: What is 0.4 × 3?", studentAnswer: "1.2", correctAnswer: "1.2", isCorrect: true, questionType: "Short answer", misconception: null },
+  ],
+  analysis: [
+    { skill: "Add fractions with unlike denominators", total: 2, correct: 0, incorrect: 2, accuracy: 0, repeatedIncorrectAnswers: [], misconceptions: [{ name: "Added denominators", count: 2 }], summary: "2 questions; 0 correct and 2 incorrect where correctness is known; 0% accuracy. 1 explicit misconception tag recorded." },
+  ],
+  retrieval: { mode: "direct", skillRequests: 4, solutionRequests: 3 },
   warnings: [],
 };
 

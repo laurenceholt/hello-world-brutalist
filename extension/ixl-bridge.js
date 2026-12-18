@@ -45,6 +45,8 @@
         return respond(command("GET_CAPTURES", { activate: Boolean(message.activate) }), (result) => ({ captures: result.captures || [] }));
       case "ixl-poc:replay":
         return respond(command("REPLAY_CAPTURES", { captureIds: message.captureIds }, 45000), (result) => ({ replays: result.replays || [] }));
+      case "ixl-poc:replay-templates":
+        return respond(command("REPLAY_TEMPLATES", { templates: message.templates }, 180000), (result) => ({ replays: result.replays || [] }));
       case "ixl-poc:clear":
         return respond(command("CLEAR_CAPTURES"), () => ({}));
       default:

@@ -54,7 +54,7 @@ function createObserver() {
   const payload = {
     student: { id: "synthetic", name: "Indy", email: "private@example.test" },
     sessions: [{ skillName: "Synthetic skill", questionsAnswered: 3 }],
-    problems: [{ correctAnswer: "question-content-not-captured" }],
+    problems: [{ correctAnswer: "synthetic-question-content" }],
     authToken: "secret-token-value",
   };
   async function originalFetch(input, init = {}) {
@@ -111,8 +111,8 @@ test("MAIN-world observer captures JSON, redacts secrets, and safely replays GET
   assert.equal(report.captures[0].response.authToken, "[redacted]");
   assert.equal(report.captures[0].response.student.email, "[redacted]");
   assert.equal(report.captures[0].response.problems.length, 1);
-  assert.equal(report.captures[0].response.problems[0], null);
-  assert.ok(!JSON.stringify(report).includes("question-content-not-captured"));
+  assert.equal(report.captures[0].response.problems[0].correctAnswer, "synthetic-question-content");
+  assert.ok(JSON.stringify(report).includes("synthetic-question-content"));
   assert.ok(!JSON.stringify(report).includes("secret-token-value"));
   assert.ok(!JSON.stringify(report).includes("never-capture"));
 
@@ -133,7 +133,7 @@ test("observer replays the verified Questions Log without inventing a request bo
   assert.equal(report.captures.length, 1);
   assert.equal(report.captures[0].requestBody, undefined);
   assert.equal(report.captures[0].requestBodyOmitted, undefined);
-  const replay = await observer.command("REPLAY_CAPTURES", { captureIds: [report.captures[0].id] });
+  const replay = await observer.command("REPLAY_TEMPLATES", { templates: [report.captures[0]] });
   assert.equal(replay.replays[0].ok, true);
   const replayCall = observer.calls.at(-1);
   assert.equal(replayCall.init.method, "POST");
@@ -141,13 +141,14 @@ test("observer replays the verified Questions Log without inventing a request bo
   assert.ok(!("Content-Type" in replayCall.init.headers));
 });
 
-test("observer excludes sign-in metadata and question solution details", async () => {
+test("observer excludes sign-in metadata but retains requested solution details", async () => {
   const observer = createObserver();
   await observer.window.fetch("https://www.ixl.com/signininfo/api", {});
   await observer.window.fetch("https://www.ixl.com/analytics/solution/12345", {});
   await flush();
   const report = await observer.command("GET_CAPTURES");
-  assert.equal(report.captures.length, 0);
+  assert.equal(report.captures.length, 1);
+  assert.equal(new URL(report.captures[0].url).pathname, "/analytics/solution/12345");
 });
 
 test("observer independently blocks mutation replay and clears captures", async () => {

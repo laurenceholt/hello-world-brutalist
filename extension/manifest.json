@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "IXL Data POC Companion",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Observes and replays read-only IXL Analytics API calls for the local IXL data proof of concept.",
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
+  "permissions": ["storage"],
   "host_permissions": [
     "https://www.ixl.com/*"
   ],

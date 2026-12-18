@@ -5,12 +5,19 @@ import { activityCapture, skillsCapture, successfulReplays } from "./fixtures/ca
 const appMessages = [];
 const ixlMessages = [];
 const focusUpdates = [];
+const storageData = {};
 let resolveResult;
 const completed = new Promise((resolve) => { resolveResult = resolve; });
 let runtimeListener;
 let createdTabs = 0;
 
 globalThis.chrome = {
+  storage: {
+    local: {
+      async get(key) { return { [key]: storageData[key] || [] }; },
+      async set(values) { Object.assign(storageData, values); },
+    },
+  },
   runtime: {
     onMessage: { addListener(listener) { runtimeListener = listener; } },
   },
@@ -25,7 +32,10 @@ globalThis.chrome = {
       }
       ixlMessages.push(message);
       if (message.type === "ixl-poc:get-captures") return { ok: true, captures: [activityCapture, skillsCapture] };
-      if (message.type === "ixl-poc:replay") return { ok: true, replays: successfulReplays([activityCapture, skillsCapture]) };
+      if (message.type === "ixl-poc:replay-templates") {
+        const byId = new Map([activityCapture, skillsCapture].map((capture) => [capture.id, capture]));
+        return { ok: true, replays: successfulReplays(message.templates.map((template) => byId.get(template.captureId))) };
+      }
       if (message.type === "ixl-poc:clear") return { ok: true };
       throw new Error(`Unexpected IXL message: ${message.type}`);
     },
@@ -65,9 +75,12 @@ test("background coordinates discovery, replay, normalization, cleanup, and app 
   assert.ok(ixlMessages.some((message) => message.type === "ixl-poc:clear"));
   assert.deepEqual(focusUpdates, [{ tabId: 1, active: true }]);
 
-  const replayMessage = ixlMessages.find((message) => message.type === "ixl-poc:replay");
-  assert.equal(replayMessage.captureIds.length, 2);
+  const replayMessage = ixlMessages.find((message) => message.type === "ixl-poc:replay-templates");
+  assert.equal(replayMessage.templates.length, 2);
   assert.ok(!("headers" in replayMessage));
+  const storedTemplates = storageData["ixlPoc.requestTemplates.v1"];
+  assert.equal(storedTemplates.length, 2);
+  assert.ok(storedTemplates.every((template) => !("response" in template)));
 });
 
 test("background rejects an invalid student request without opening IXL", () => {

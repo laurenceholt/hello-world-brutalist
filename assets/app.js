@@ -139,7 +139,89 @@ function validData(data) {
   return data && data.version === 1 && data.student && typeof data.student.name === "string"
     && Array.isArray(data.activity) && data.activity.length <= 100
     && Array.isArray(data.skills) && data.skills.length <= 200
-    && Array.isArray(data.warnings);
+    && Array.isArray(data.warnings)
+    && (data.questions === undefined || (Array.isArray(data.questions) && data.questions.length <= 500))
+    && (data.analysis === undefined || (Array.isArray(data.analysis) && data.analysis.length <= 200));
+}
+
+function renderAnalysisCards(analysis) {
+  const section = $("#analysis-section");
+  const container = $("#analysis-cards");
+  container.replaceChildren();
+  section.hidden = analysis.length === 0;
+  for (const item of analysis) {
+    const card = document.createElement("article");
+    card.className = "analysis-card";
+    const heading = document.createElement("div");
+    heading.className = "analysis-card-heading";
+    const title = document.createElement("h4");
+    title.textContent = item.skill;
+    const accuracy = document.createElement("span");
+    accuracy.textContent = item.accuracy === null ? "Accuracy unknown" : `${item.accuracy}% accuracy`;
+    heading.append(title, accuracy);
+    const summary = document.createElement("p");
+    summary.textContent = item.summary;
+    card.append(heading, summary);
+
+    const signals = [];
+    for (const repeated of item.repeatedIncorrectAnswers || []) {
+      signals.push(`Repeated incorrect answer “${repeated.answer}” (${repeated.count}×)`);
+    }
+    for (const misconception of item.misconceptions || []) {
+      signals.push(`IXL error tag: ${misconception.name} (${misconception.count}×)`);
+    }
+    if (signals.length) {
+      const list = document.createElement("ul");
+      for (const signal of signals) {
+        const entry = document.createElement("li");
+        entry.textContent = signal;
+        list.append(entry);
+      }
+      card.append(list);
+    }
+    container.append(card);
+  }
+}
+
+function renderQuestionDetails(questions) {
+  const section = $("#questions-section");
+  const body = $("#question-details-body");
+  body.replaceChildren();
+  section.hidden = questions.length === 0;
+  const incorrect = questions.filter((question) => question.isCorrect === false).length;
+  $("#question-details-count").textContent = `${questions.length} record${questions.length === 1 ? "" : "s"}${incorrect ? ` · ${incorrect} to review` : ""}`;
+
+  for (const question of questions) {
+    const row = document.createElement("tr");
+    textCell(row, displayDate(question.date), "numeric");
+    const promptCell = document.createElement("td");
+    promptCell.className = "question-cell";
+    const skill = document.createElement("div");
+    skill.className = "question-skill";
+    skill.textContent = question.skill;
+    const prompt = document.createElement("div");
+    prompt.className = "question-prompt";
+    prompt.textContent = question.prompt || "Prompt not available in a text format";
+    promptCell.append(skill, prompt);
+    const metadata = [question.questionType, question.misconception ? `Error tag: ${question.misconception}` : null].filter(Boolean);
+    if (metadata.length) {
+      const meta = document.createElement("small");
+      meta.textContent = metadata.join(" · ");
+      promptCell.append(meta);
+    }
+    row.append(promptCell);
+    textCell(row, question.studentAnswer, "answer-cell");
+    textCell(row, question.correctAnswer, "answer-cell");
+    const resultCell = document.createElement("td");
+    resultCell.className = "numeric";
+    const result = document.createElement("span");
+    result.className = "result-pill";
+    result.dataset.result = question.isCorrect === true ? "correct" : question.isCorrect === false ? "incorrect" : "unknown";
+    result.textContent = question.isCorrect === true ? "Correct" : question.isCorrect === false ? "Review" : "Unknown";
+    resultCell.append(result);
+    row.append(resultCell);
+    body.append(row);
+  }
 }
 
 function renderData(data, { sample = false } = {}) {
@@ -153,6 +235,10 @@ function renderData(data, { sample = false } = {}) {
   const fetched = new Date(data.fetchedAt);
   $("#fetched-at").dateTime = data.fetchedAt;
   $("#fetched-at").textContent = Number.isFinite(fetched.getTime()) ? dateFormat.format(fetched) : "just now";
+  const retrieval = data.retrieval;
+  $("#retrieval-details").textContent = retrieval
+    ? ` · ${retrieval.mode === "direct" ? "Navigation-free direct API" : "Guided API learning"} · ${retrieval.skillRequests || 0} skill request${retrieval.skillRequests === 1 ? "" : "s"} · ${retrieval.solutionRequests || 0} solution request${retrieval.solutionRequests === 1 ? "" : "s"}`
+    : "";
   $("#verified-badge").textContent = data.student.verified ? "STUDENT VERIFIED" : "API RESULT · CHECK STUDENT";
   $("#verified-badge").dataset.verified = String(Boolean(data.student.verified));
 
@@ -208,6 +294,8 @@ function renderData(data, { sample = false } = {}) {
   }
   $("#skills-count").textContent = `${data.skills.length} record${data.skills.length === 1 ? "" : "s"}`;
   $("#skills-empty").hidden = data.skills.length > 0;
+  renderAnalysisCards(data.analysis || []);
+  renderQuestionDetails(data.questions || []);
 
   $("#diagnostics").hidden = !state.diagnostics;
   $("#results").hidden = false;
