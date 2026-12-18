@@ -35,6 +35,16 @@ Original page renders activity + skill progress
 
 The app tab and IXL tab communicate through extension content scripts with request IDs and origin checks. No cookies or authorization headers are copied into messages.
 
+## Observed live endpoint
+
+Version 0.1.1 includes a narrow adapter for the read-only `POST /analytics/questions-log/run` report observed in the first sanitized live report. Its filters are in the URL and its observed request has no body. The adapter maps:
+
+- `table[]` practice sessions to recent activity, using `problems.length`, `secondsSpent`, `score`, and `sessionStartInstantStr`;
+- `summary` plus top-level `skillName`/`permacode` to one skill-progress row;
+- `summary.firstName` and the table’s single `userId` to student verification/filtering.
+
+A response naming a different student or containing multiple student IDs is ignored. Other endpoints still use the conservative generic classifier and normalizer.
+
 ## Run locally
 
 Requirements: current Chrome/Chromium, Python 3 for the static server, and Node 22 for tests.
@@ -94,10 +104,11 @@ Localhost and `127.0.0.1` are already allowed for development.
 
 - Your IXL password is entered only into IXL’s own page.
 - The extension never reads cookies and never copies request headers.
-- Authentication, SSO, password, logout, and token URL paths are excluded.
+- Authentication, SSO, password, logout, sign-in metadata, and token URL paths are excluded.
+- Question-solution detail endpoints are excluded; Questions Log problem content is reduced to a count.
 - URLs with sensitive query keys are excluded from capture.
 - Sensitive JSON values such as tokens, passwords, authorization values, cookies, and email addresses are redacted before captures leave IXL’s main world.
-- Replays are limited to HTTPS IXL hosts. Mutation-looking paths are blocked. POST replay additionally requires an analytics/query-style path and a plain JSON body without sensitive keys.
+- Replays are limited to HTTPS IXL hosts. Mutation-looking paths are blocked. POST replay additionally requires an analytics/query-style path and a plain JSON body without sensitive keys, except for the exact observed body-less Questions Log report path.
 - Only normalized Indy data and sanitized diagnostics are sent to the app.
 - Captures are cleared from the IXL observer after each run. Dashboard data is held in page memory only.
 - `.gitignore` excludes HARs, raw capture directories, and private response files.

@@ -5,7 +5,9 @@
 
   const MAX_CAPTURES = 100;
   const MAX_BODY_CHARACTERS = 1_500_000;
-  const AUTH_PATH = /(?:^|\/)(?:login|log-in|signin|sign-in|logout|signout|auth|oauth|sso|password|token)(?:\/|$)/i;
+  const AUTH_PATH = /(?:^|\/)(?:login|log-in|signin|signininfo|sign-in|logout|signout|auth|oauth|sso|password|token)(?:\/|$)/i;
+  const EXCLUDED_PATH = /(?:^|\/)analytics\/solution(?:\/|$)/i;
+  const QUESTIONS_LOG_PATH = "/analytics/questions-log/run";
   const MUTATION_PATH = /(?:^|\/)(?:create|update|delete|remove|submit|answer|save|start|stop|reset|set|edit|invite|purchase)(?:\/|$)/i;
   const QUERY_POST = /(?:analytics|report|query|summary|progress|usage|activity|skill|history)/i;
   const ANALYTICS_CONTEXT = /(?:^|\/)analytics(?:\/|$)/i;
@@ -18,7 +20,7 @@
   const normalizedKey = (key) => String(key).replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
   const isSensitiveKey = (key) => {
     const normalized = normalizedKey(key);
-    return SENSITIVE_KEYS.has(normalized) || /(?:password|secret|token|authorization|cookie|email)$/.test(normalized);
+    return SENSITIVE_KEYS.has(normalized) || /(?:password|secret|token|authorization|cookie|email)$/.test(normalized) || /(?:encrypted.*login|login.*encrypted)/.test(normalized);
   };
 
   function makeId() {
@@ -32,7 +34,7 @@
       const raw = typeof input === "string" || input instanceof URL ? input : input?.url;
       const url = new URL(raw, location.href);
       if (url.protocol !== "https:" || !(url.hostname === "ixl.com" || url.hostname.endsWith(".ixl.com"))) return null;
-      if (AUTH_PATH.test(url.pathname)) return null;
+      if (AUTH_PATH.test(url.pathname) || EXCLUDED_PATH.test(url.pathname)) return null;
       for (const key of url.searchParams.keys()) {
         if (isSensitiveKey(key)) return null;
       }
@@ -62,7 +64,12 @@
         result.__truncated = true;
         break;
       }
-      result[key] = isSensitiveKey(key) ? "[redacted]" : redactJson(child, depth + 1, state);
+      if (normalizedKey(key) === "problems" && Array.isArray(child)) {
+        // Preserve only the count needed for session totals, never question content.
+        result[key] = Array(child.length).fill(null);
+      } else {
+        result[key] = isSensitiveKey(key) ? "[redacted]" : redactJson(child, depth + 1, state);
+      }
     }
     return result;
   }
@@ -199,6 +206,8 @@
     if (capture.method === "POST" && (!QUERY_POST.test(url.pathname) || hasSensitiveBodyKey(capture.requestBody))) {
       return { captureId: capture.id, ok: false, error: "Blocked by the analytics POST replay policy" };
     }
+    const bodyLessQuestionsLog = capture.method === "POST" && url.pathname === QUESTIONS_LOG_PATH
+      && capture.requestBody === undefined;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
@@ -209,7 +218,7 @@
         signal: controller.signal,
         headers: {},
       };
-      if (capture.method === "POST") {
+      if (capture.method === "POST" && !bodyLessQuestionsLog) {
         if (!capture.requestBody || typeof capture.requestBody !== "object" || Array.isArray(capture.requestBody)) {
           return { captureId: capture.id, ok: false, error: "Missing safe JSON request body" };
         }

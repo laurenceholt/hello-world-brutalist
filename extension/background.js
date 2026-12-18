@@ -6,6 +6,7 @@ import {
 
 const IXL_ANALYTICS_URL = "https://www.ixl.com/analytics";
 const MAX_WAIT_MS = 210000;
+const MAX_DISCOVERY_WAIT_MS = 60000;
 const jobs = new Map();
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -51,6 +52,7 @@ async function waitForDiscovery(job) {
   const deadline = Date.now() + MAX_WAIT_MS;
   let signature = "";
   let stableSince = Date.now();
+  let analyticsStartedAt = null;
 
   while (Date.now() < deadline) {
     if (job.cancelled) throw codedError("CANCELLED", "The request was cancelled.");
@@ -66,8 +68,10 @@ async function waitForDiscovery(job) {
     const onAnalytics = /(?:^|\/)analytics(?:\/|$)/i.test(path);
 
     if (!onAnalytics) {
+      analyticsStartedAt = null;
       progress(job, "waiting-login", "Log in on IXL if asked, select Indy, and open her Analytics page in the IXL tab.");
     } else {
+      if (analyticsStartedAt === null) analyticsStartedAt = Date.now();
       progress(job, "discovering", "Watching IXL’s own JSON requests to identify activity and skill-progress endpoints.");
       try {
         const response = await sendWithTimeout(job.ixlTabId, {
@@ -78,6 +82,8 @@ async function waitForDiscovery(job) {
         if (response?.ok && Array.isArray(response.captures)) {
           job.captures = response.captures;
           job.plan = createReplayPlan(job.captures);
+          const jsonCount = job.captures.filter((capture) => capture.response !== undefined).length;
+          progress(job, "discovering", `Observed ${jsonCount} JSON response${jsonCount === 1 ? "" : "s"}; ${job.plan.length} read-only replay candidate${job.plan.length === 1 ? "" : "s"} selected.`);
           const nextSignature = job.captures
             .filter((capture) => capture.status >= 200 && capture.status < 300 && capture.response !== undefined)
             .map((capture) => capture.id)
@@ -92,6 +98,12 @@ async function waitForDiscovery(job) {
         }
       } catch {
         // The content script may not be ready while the page is navigating.
+      }
+      if (!job.plan.length && Date.now() - analyticsStartedAt >= MAX_DISCOVERY_WAIT_MS) {
+        throw codedError(
+          "ENDPOINTS_NOT_FOUND",
+          "No replayable activity or skill-progress API calls were recognized within 60 seconds on this Analytics page. Open Indy’s Questions Log or skill-progress view and retry. The sanitized diagnostic report can help add an endpoint adapter.",
+        );
       }
     }
     await delay(1600);

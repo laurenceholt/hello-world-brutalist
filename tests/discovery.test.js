@@ -9,6 +9,7 @@ import {
 } from "../extension/discovery.js";
 import {
   activityCapture,
+  questionsLogCapture,
   siblingCapture,
   skillsCapture,
   successfulReplays,
@@ -50,6 +51,56 @@ test("allows a query-style analytics POST with a plain JSON body", () => {
     requestBody: { studentId: "stu-indy", report: "usage" },
   };
   assert.equal(isReplayableCapture(capture), true);
+});
+
+test("recognizes and permits the observed body-less Questions Log report", () => {
+  assert.deepEqual(classifyCapture(questionsLogCapture).kinds, ["activity", "skills"]);
+  assert.equal(isReplayableCapture(questionsLogCapture), true);
+  const plan = createReplayPlan([questionsLogCapture]);
+  assert.equal(plan.length, 1);
+  assert.deepEqual(plan[0].kinds, ["activity", "skills"]);
+});
+
+test("limits the no-JSON-body POST exception to the exact Questions Log path", () => {
+  assert.equal(isReplayableCapture({ ...clone(questionsLogCapture), requestBodyOmitted: true }), true);
+  assert.equal(isReplayableCapture({
+    ...clone(questionsLogCapture),
+    url: "https://www.ixl.com/analytics/other-report/run",
+    requestBodyOmitted: true,
+  }), false);
+});
+
+test("normalizes Questions Log sessions, summary, and student identity", () => {
+  const data = normalizeIxlData(successfulReplays([questionsLogCapture]), [questionsLogCapture], "Indy");
+  assert.equal(data.student.name, "Indy");
+  assert.equal(data.student.id, "4242");
+  assert.equal(data.student.verified, true);
+  assert.equal(data.activity.length, 2);
+  assert.equal(data.activity[0].id, "synthetic-session-2");
+  assert.equal(data.activity[0].questions, 4);
+  assert.equal(data.activity[0].minutes, 4);
+  assert.equal(data.activity[0].smartScore, 86);
+  assert.equal(data.skills.length, 1);
+  assert.equal(data.skills[0].name, "Synthetic fractions");
+  assert.equal(data.skills[0].questions, 7);
+  assert.equal(data.skills[0].minutes, 8.3);
+  assert.equal(data.skills[0].lastPracticed, "2026-12-17T19:10:00.000Z");
+});
+
+test("rejects a Questions Log for a different student or mixed student IDs", () => {
+  const wrongStudent = clone(questionsLogCapture);
+  wrongStudent.response.summary.firstName = "Sibling";
+  const wrongData = normalizeIxlData(successfulReplays([wrongStudent]), [wrongStudent], "Indy");
+  assert.equal(wrongData.activity.length, 0);
+  assert.equal(wrongData.skills.length, 0);
+  assert.ok(wrongData.warnings.some((warning) => warning.includes("different student")));
+
+  const mixed = clone(questionsLogCapture);
+  mixed.response.table[1].userId = 9999;
+  const mixedData = normalizeIxlData(successfulReplays([mixed]), [mixed], "Indy");
+  assert.equal(mixedData.activity.length, 0);
+  assert.equal(mixedData.skills.length, 0);
+  assert.ok(mixedData.warnings.some((warning) => warning.includes("multiple student IDs")));
 });
 
 test("normalizes replayed responses into dashboard data", () => {

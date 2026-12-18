@@ -1,4 +1,5 @@
-const AUTH_PATH_PATTERN = /(?:^|\/)(?:login|log-in|signin|sign-in|logout|signout|auth|oauth|sso|password|token)(?:\/|$)/i;
+const AUTH_PATH_PATTERN = /(?:^|\/)(?:login|log-in|signin|signininfo|sign-in|logout|signout|auth|oauth|sso|password|token)(?:\/|$)/i;
+const QUESTIONS_LOG_PATH = "/analytics/questions-log/run";
 const MUTATION_PATH_PATTERN = /(?:^|\/)(?:create|update|delete|remove|submit|answer|save|start|stop|reset|set|edit|invite|purchase)(?:\/|$)/i;
 const QUERY_POST_PATTERN = /(?:analytics|report|query|summary|progress|usage|activity|skill|history)/i;
 const SENSITIVE_BODY_KEYS = new Set(["password", "passwd", "secret", "token", "accesstoken", "refreshtoken", "authorization", "cookie", "answer", "answers"]);
@@ -52,7 +53,7 @@ function hasAny(keys, names) {
 
 function isSensitiveKey(key) {
   const normalized = normalizedKey(key);
-  return SENSITIVE_BODY_KEYS.has(normalized) || /(?:password|secret|token|authorization|cookie)$/.test(normalized);
+  return SENSITIVE_BODY_KEYS.has(normalized) || /(?:password|secret|token|authorization|cookie)$/.test(normalized) || /(?:encrypted.*login|login.*encrypted)/.test(normalized);
 }
 
 /** Classify likely read-only analytics responses by URL and JSON response shape. */
@@ -65,6 +66,9 @@ export function classifyCapture(capture) {
 
   const keys = collectKeys(capture.response);
   const path = url.pathname;
+  if (path === QUESTIONS_LOG_PATH && Array.isArray(capture.response.table) && isPlainObject(capture.response.summary)) {
+    return { kinds: ["activity", "skills"], activityScore: 20, skillScore: 20 };
+  }
   let activityScore = 0;
   let skillScore = 0;
 
@@ -97,6 +101,8 @@ function containsSensitiveBodyKey(value, depth = 0) {
 /**
  * Replays are deliberately conservative. GETs must not look like mutations.
  * POSTs are allowed only for analytics/query-style paths with a plain JSON body.
+ * The verified questions-log report is also allowed with no body, as all its
+ * filters are in the URL and the endpoint only runs a read-only report.
  */
 export function isReplayableCapture(capture) {
   const url = captureUrl(capture);
@@ -105,8 +111,11 @@ export function isReplayableCapture(capture) {
   if (AUTH_PATH_PATTERN.test(url.pathname) || MUTATION_PATH_PATTERN.test(url.pathname)) return false;
   if ([...url.searchParams.keys()].some(isSensitiveKey)) return false;
   if (method === "GET") return true;
-  if (method !== "POST" || !QUERY_POST_PATTERN.test(url.pathname) || !isPlainObject(capture.requestBody)) return false;
+  if (method !== "POST" || !QUERY_POST_PATTERN.test(url.pathname)) return false;
   if (containsSensitiveBodyKey(capture.requestBody)) return false;
+  const bodyLessQuestionsLog = url.pathname === QUESTIONS_LOG_PATH && capture.requestBody === undefined;
+  if (bodyLessQuestionsLog) return true;
+  if (!isPlainObject(capture.requestBody)) return false;
   try {
     return JSON.stringify(capture.requestBody).length <= 65536;
   } catch {
@@ -146,9 +155,9 @@ function shapeOf(value, depth = 0) {
     return { type: "array", items: value.length ? shapeOf(value[0], depth + 1) : "empty" };
   }
   if (!isObject(value)) return typeof value;
-  if (depth >= 4) return "object";
+  if (depth >= 3) return "object";
   const result = {};
-  for (const key of Object.keys(value).slice(0, 45)) {
+  for (const key of Object.keys(value).slice(0, 35)) {
     result[key] = shapeOf(value[key], depth + 1);
   }
   return result;
@@ -187,6 +196,8 @@ export function createSanitizedReport(captures, replays = [], studentName = "") 
         contentType: capture.contentType || null,
         candidateKinds: classification.kinds,
         replayable: isReplayableCapture(capture),
+        hasRequestBody: capture.requestBody !== undefined,
+        requestBodyOmitted: Boolean(capture.requestBodyOmitted),
         requestShape: capture.requestBody === undefined ? undefined : shapeOf(capture.requestBody),
         responseShape: shapeOf(capture.response),
         replay: replayStatuses.get(capture.id) || null,
@@ -225,7 +236,7 @@ function numberFor(object, aliases) {
 
 function identityFor(object, path) {
   if (!isPlainObject(object)) return null;
-  const specificName = stringFor(object, ["studentname", "learnername", "childname"]);
+  const specificName = stringFor(object, ["studentname", "learnername", "childname", "firstname"]);
   const genericName = stringFor(object, ["displayname", "firstname", "name"]);
   const id = stringFor(object, ["studentid", "learnerid", "childid", "userid", "id"]);
   const studentPath = /(?:^|\.)(?:(?:selected|current)?students?|learners?|children|child)(?:\[\d+\])?$/i.test(path);
@@ -267,7 +278,7 @@ function parseDate(value) {
 function dateFor(object) {
   return parseDate(valueFor(object, [
     "lastpracticed", "lastpracticedate", "lastpractice", "lastactive", "practicedate",
-    "sessiondate", "timestamp", "datetime", "starttime", "endtime", "createdat", "date",
+    "sessiondate", "sessionstartinstantstr", "sessionstartinstant", "timestamp", "datetime", "starttime", "endtime", "createdat", "date",
   ]));
 }
 
@@ -275,7 +286,7 @@ function minutesFor(object) {
   const entries = entriesByNormalizedKey(object);
   const units = new Map([
     ["minutes", 1], ["practiceminutes", 1], ["timespentminutes", 1], ["durationminutes", 1], ["totalminutes", 1],
-    ["seconds", 1 / 60], ["timespentseconds", 1 / 60], ["durationseconds", 1 / 60], ["elapsedseconds", 1 / 60],
+    ["seconds", 1 / 60], ["secondsspent", 1 / 60], ["timespentseconds", 1 / 60], ["durationseconds", 1 / 60], ["elapsedseconds", 1 / 60],
     ["timespent", 1 / 60], ["practicetime", 1 / 60], ["elapsedtime", 1 / 60], ["duration", 1 / 60], ["totaltime", 1 / 60],
   ]);
   for (const [key, value] of entries) {
@@ -299,14 +310,69 @@ function skillDetails(object) {
   return { name, id, nestedObject };
 }
 
+/** Narrow adapter for IXL's observed read-only Questions Log report. */
+function adaptQuestionsLog(entry, target) {
+  const url = captureUrl(entry.capture || {});
+  const response = entry.response;
+  if (!url || url.pathname !== QUESTIONS_LOG_PATH || !isPlainObject(response) || !Array.isArray(response.table) || !isPlainObject(response.summary)) return null;
+  const skillName = stringFor(response, ["skillname"]);
+  if (!skillName) return null;
+
+  const summary = response.summary;
+  const firstName = stringFor(summary, ["firstname"]);
+  const studentNameMatches = firstName ? firstName.trim().toLowerCase() === target : null;
+  const studentIds = new Set(response.table.map((row) => stringFor(row, ["userid"])).filter(Boolean));
+  const multipleStudents = studentIds.size > 1;
+  const usable = studentNameMatches !== false && !multipleStudents;
+  const subject = stringFor(response, ["subjectname", "subject"]) || null;
+  const activities = usable ? response.table.map((row) => {
+    const problems = valueFor(row, ["problems"]);
+    const score = numberFor(row, ["smartscore", "score"]);
+    return {
+      id: stringFor(row, ["practicesession", "sessionid", "activityid"]) || null,
+      skill: skillName,
+      subject,
+      date: dateFor(row),
+      questions: Array.isArray(problems) ? problems.length : numberFor(row, ["questionsanswered", "questioncount", "numquestions"]),
+      minutes: minutesFor(row),
+      smartScore: score !== null && score >= 0 && score <= 100 ? score : null,
+    };
+  }) : [];
+  const latest = activities.reduce((maximum, activity) => Math.max(maximum, Date.parse(activity.date || "") || 0), 0);
+  const summaryScore = numberFor(summary, ["smartscore", "score"]);
+  const summaryQuestions = numberFor(summary, ["questionsanswered", "questioncount", "numquestions"]);
+  const skills = usable ? [{
+    id: stringFor(response, ["permacode", "skillid", "skillcode"]) || null,
+    name: skillName,
+    subject,
+    smartScore: summaryScore !== null && summaryScore >= 0 && summaryScore <= 100 ? summaryScore : null,
+    proficiency: stringFor(summary, ["proficiency", "proficiencylevel", "mastery"]) || null,
+    questions: summaryQuestions,
+    minutes: minutesFor(summary),
+    lastPracticed: latest ? new Date(latest).toISOString() : null,
+  }] : [];
+
+  return { activities, skills, studentNameMatches, studentIds, multipleStudents };
+}
+
 function normalizeResponses(entries, studentName) {
   const target = studentName.trim().toLowerCase();
   const targetIds = new Set();
   const explicitStudentIds = new Set();
   let studentFound = false;
+  const questionsLogEntries = new Map();
 
   // First pass: locate the requested student and understand the identity scope.
   for (const entry of entries) {
+    const questionsLog = adaptQuestionsLog(entry, target);
+    if (questionsLog) {
+      questionsLogEntries.set(entry, questionsLog);
+      if (questionsLog.studentNameMatches === true) studentFound = true;
+      if (questionsLog.studentNameMatches !== false && !questionsLog.multipleStudents && questionsLog.studentIds.size === 1) {
+        targetIds.add([...questionsLog.studentIds][0]);
+      }
+      continue;
+    }
     walkObjects(entry.response, (object, path) => {
       const identity = identityFor(object, path);
       if (identity?.name && identity.name.trim().toLowerCase() === target) {
@@ -324,6 +390,18 @@ function normalizeResponses(entries, studentName) {
   const warnings = [];
 
   for (const entry of entries) {
+    const questionsLog = questionsLogEntries.get(entry);
+    if (questionsLog) {
+      if (questionsLog.studentNameMatches === false) {
+        warnings.push("A Questions Log response for a different student was ignored.");
+      } else if (questionsLog.multipleStudents) {
+        warnings.push("A Questions Log response containing multiple student IDs was ignored because Indy’s rows could not be isolated.");
+      } else {
+        activities.push(...questionsLog.activities);
+        skills.push(...questionsLog.skills);
+      }
+      continue;
+    }
     const kinds = entry.kinds?.length ? entry.kinds : classifyCapture({ ...entry.capture, response: entry.response }).kinds;
 
     function visit(value, path = "response", depth = 0, studentContext = null, state = { count: 0 }) {
@@ -340,8 +418,8 @@ function normalizeResponses(entries, studentName) {
         if (identity.name.trim().toLowerCase() === target) {
           context = true;
           if (identity.id) targetIds.add(identity.id);
-        } else if (studentFound || explicitStudentIds.size > 1) {
-          return; // A different named student's subtree.
+        } else {
+          return; // Never include a differently named student's subtree.
         }
       }
       const directStudentId = stringFor(value, ["studentid", "learnerid", "childid"]);
@@ -351,7 +429,7 @@ function normalizeResponses(entries, studentName) {
 
       const details = skillDetails(value);
       const source = details.nestedObject || value;
-      const genericName = SKILL_PATH_PATTERN.test(path) ? stringFor(source, ["name", "title", "label"]) : "";
+      const genericName = (SKILL_PATH_PATTERN.test(path) || details.id) ? stringFor(source, ["name", "title", "label"]) : "";
       const skillName = details.name || genericName;
       const skillId = details.id || (SKILL_PATH_PATTERN.test(path) ? stringFor(source, ["code", "key"]) : "");
       const score = numberFor(value, ["smartscore", "bestsmartscore", "currentsmartscore", "score"]);

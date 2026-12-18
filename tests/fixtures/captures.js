@@ -61,6 +61,54 @@ export const siblingCapture = {
   },
 };
 
+export const questionsLogCapture = {
+  id: "capture-questions-log",
+  method: "POST",
+  url: "https://www.ixl.com/analytics/questions-log/run?student=synthetic-student&skill=synthetic-skill&subjects=math",
+  status: 200,
+  contentType: "text/plain;charset=utf-8",
+  timestamp: 400,
+  requestBody: undefined,
+  requestBodyOmitted: false,
+  response: {
+    table: [
+      {
+        userId: 4242,
+        practiceSession: "synthetic-session-2",
+        sessionStartInstantStr: "2026-12-17T19:10:00Z",
+        secondsSpent: 240,
+        earlierScore: 80,
+        score: 86,
+        problems: [{ synthetic: 1 }, { synthetic: 2 }, { synthetic: 3 }, { synthetic: 4 }],
+        dateTimeRange: "synthetic range",
+        isNewAttempt: false,
+      },
+      {
+        userId: 4242,
+        practiceSession: "synthetic-session-1",
+        sessionStartInstantStr: "2026-12-16T19:10:00Z",
+        secondsSpent: 255,
+        earlierScore: 70,
+        score: 80,
+        problems: [{ synthetic: 1 }, { synthetic: 2 }, { synthetic: 3 }],
+        dateTimeRange: "synthetic range",
+        isNewAttempt: true,
+      },
+    ],
+    summary: {
+      questionsAnswered: 7,
+      secondsSpent: 495,
+      sessions: 2,
+      score: 86,
+      firstName: "Indy",
+      lastName: null,
+    },
+    translationEnabled: false,
+    skillName: "Synthetic fractions",
+    permacode: "SYNTH01",
+  },
+};
+
 export function successfulReplays(captures) {
   return captures.map((capture) => ({ captureId: capture.id, ok: true, status: 200, response: capture.response }));
 }

@@ -28,7 +28,7 @@ If only one data kind is available, the extension proceeds after the captures st
 | --- | --- |
 | Companion needed | Reload the extension and then reload the app. Confirm the app is on localhost or the exact Netlify origin in `manifest.json`. |
 | Waiting for login / Analytics | Complete IXL login, select Indy, and navigate to `https://www.ixl.com/analytics` in the opened tab. |
-| No usable API calls recognized | Confirm Analytics actually loaded JSON data. Reload that IXL page and retry. Then copy the sanitized report for endpoint-policy work. |
+| No usable API calls recognized | Confirm Analytics actually loaded JSON data. Open Indy’s Questions Log or skill-progress view, then retry. Version 0.1.1 stops unsuccessful discovery after 60 seconds and reports capture/candidate counts while running. |
 | IXL rejected the replay | The request may require an endpoint-specific adapter or anti-CSRF handling. Do not paste cookies or authorization headers into the app. Share only the sanitized report. |
 | Response needs a field adapter | The request replayed successfully, but its JSON keys differ from the generic mapping. The report’s response key shapes are the intended input for adding an adapter. |
 | “Check student” warning | Indy’s name was not explicitly present in the replayed response. Verify Indy was selected before treating the data as confirmed. |
