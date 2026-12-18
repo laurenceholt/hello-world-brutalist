@@ -1,668 +1,176 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ixl-poc-app="v1">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="A tiny brutalist greeting machine. Type your name and get a very big hello."
-    />
-    <title>Hello, World! — A Very Big Hello</title>
-    <style>
-      :root {
-        --ink: #111111;
-        --paper: #f4f1e8;
-        --acid: #d7ff3f;
-        --pink: #ff6b9d;
-        --blue: #5b6cff;
-        --white: #ffffff;
-        --border: 4px solid var(--ink);
-        --shadow: 8px 8px 0 var(--ink);
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html {
-        color-scheme: light;
-      }
-
-      body {
-        min-width: 320px;
-        min-height: 100vh;
-        margin: 0;
-        color: var(--ink);
-        background-color: var(--paper);
-        background-image:
-          linear-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(17, 17, 17, 0.08) 1px, transparent 1px);
-        background-size: 32px 32px;
-        font-family: Arial, Helvetica, sans-serif;
-      }
-
-      button,
-      input {
-        font: inherit;
-      }
-
-      button {
-        cursor: pointer;
-      }
-
-      ::selection {
-        color: var(--white);
-        background: var(--blue);
-      }
-
-      .page {
-        width: min(1180px, calc(100% - 40px));
-        margin: 0 auto;
-        padding: 28px 0 36px;
-      }
-
-      .topbar {
-        display: flex;
-        align-items: stretch;
-        justify-content: space-between;
-        border: var(--border);
-        background: var(--white);
-        box-shadow: 5px 5px 0 var(--ink);
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.78rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      .brand,
-      .status {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 13px 16px;
-      }
-
-      .brand-mark {
-        display: grid;
-        width: 25px;
-        height: 25px;
-        place-items: center;
-        border: 2px solid var(--ink);
-        border-radius: 50%;
-        background: var(--acid);
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 1.1rem;
-        line-height: 1;
-      }
-
-      .status {
-        border-left: 3px solid var(--ink);
-      }
-
-      .status-dot {
-        width: 10px;
-        height: 10px;
-        border: 2px solid var(--ink);
-        border-radius: 50%;
-        background: var(--acid);
-      }
-
-      .hero {
-        display: grid;
-        grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.88fr);
-        gap: 54px;
-        align-items: center;
-        padding: 74px 0 66px;
-      }
-
-      .eyebrow {
-        display: inline-block;
-        margin: 0 0 22px;
-        padding: 7px 11px;
-        border: 3px solid var(--ink);
-        background: var(--pink);
-        box-shadow: 4px 4px 0 var(--ink);
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.8rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        transform: rotate(-2deg);
-      }
-
-      h1 {
-        max-width: 720px;
-        margin: 0;
-        font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
-        font-size: clamp(4.6rem, 8.2vw, 7.7rem);
-        font-weight: 900;
-        letter-spacing: -0.045em;
-        line-height: 0.82;
-        text-transform: uppercase;
-      }
-
-      h1 .outline {
-        display: block;
-        color: var(--paper);
-        -webkit-text-stroke: 3px var(--ink);
-        text-stroke: 3px var(--ink);
-      }
-
-      h1 .highlight {
-        position: relative;
-        z-index: 0;
-        display: inline-block;
-      }
-
-      h1 .highlight::after {
-        position: absolute;
-        z-index: -1;
-        right: -8px;
-        bottom: -4px;
-        left: -5px;
-        height: 31%;
-        border: 3px solid var(--ink);
-        background: var(--acid);
-        content: "";
-        transform: rotate(-1.5deg);
-      }
-
-      .intro {
-        max-width: 470px;
-        margin: 30px 0 0;
-        font-family: "Courier New", Courier, monospace;
-        font-size: 1rem;
-        font-weight: 700;
-        line-height: 1.6;
-      }
-
-      .greeting-machine {
-        position: relative;
-        border: var(--border);
-        background: var(--white);
-        box-shadow: 12px 12px 0 var(--ink);
-        transform: rotate(1deg);
-      }
-
-      .machine-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 13px 18px;
-        border-bottom: var(--border);
-        background: var(--blue);
-        color: var(--white);
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      .window-dots {
-        display: flex;
-        gap: 6px;
-      }
-
-      .window-dots span {
-        width: 12px;
-        height: 12px;
-        border: 2px solid var(--ink);
-        border-radius: 50%;
-        background: var(--paper);
-      }
-
-      .window-dots span:first-child {
-        background: var(--pink);
-      }
-
-      .window-dots span:last-child {
-        background: var(--acid);
-      }
-
-      .machine-body {
-        padding: 28px;
-      }
-
-      .step {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 0 0 12px;
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.78rem;
-        font-weight: 700;
-        letter-spacing: 0.07em;
-        text-transform: uppercase;
-      }
-
-      .step-number {
-        display: grid;
-        width: 26px;
-        height: 26px;
-        place-items: center;
-        border: 2px solid var(--ink);
-        background: var(--acid);
-      }
-
-      label {
-        display: block;
-        margin-bottom: 12px;
-        font-size: clamp(1.65rem, 3vw, 2.15rem);
-        font-weight: 900;
-        letter-spacing: -0.04em;
-        line-height: 1.05;
-        text-transform: uppercase;
-      }
-
-      .name-input {
-        width: 100%;
-        height: 62px;
-        padding: 12px 15px;
-        border: 3px solid var(--ink);
-        border-radius: 0;
-        outline: none;
-        background: var(--paper);
-        color: var(--ink);
-        font-family: "Courier New", Courier, monospace;
-        font-size: 1.15rem;
-        font-weight: 700;
-        box-shadow: 4px 4px 0 var(--ink);
-      }
-
-      .name-input::placeholder {
-        color: #686868;
-        opacity: 1;
-      }
-
-      .name-input:focus {
-        background: #f8ffd9;
-        box-shadow: 4px 4px 0 var(--blue);
-      }
-
-      .submit-button {
-        display: flex;
-        width: 100%;
-        min-height: 60px;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 18px;
-        padding: 13px 17px;
-        border: 3px solid var(--ink);
-        border-radius: 0;
-        background: var(--acid);
-        color: var(--ink);
-        box-shadow: 5px 5px 0 var(--ink);
-        font-size: 1rem;
-        font-weight: 900;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-        transition: box-shadow 100ms ease, transform 100ms ease;
-      }
-
-      .submit-button:hover {
-        background: var(--pink);
-      }
-
-      .submit-button:active {
-        box-shadow: 1px 1px 0 var(--ink);
-        transform: translate(4px, 4px);
-      }
-
-      .submit-button:focus-visible,
-      .name-input:focus-visible {
-        outline: 4px solid var(--blue);
-        outline-offset: 4px;
-      }
-
-      .button-arrow {
-        font-size: 1.7rem;
-        line-height: 1;
-      }
-
-      .error {
-        min-height: 20px;
-        margin: 12px 0 0;
-        color: #b00020;
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.82rem;
-        font-weight: 700;
-      }
-
-      .output-wrap {
-        margin-top: 21px;
-        padding-top: 21px;
-        border-top: 3px dashed var(--ink);
-      }
-
-      .output-label {
-        margin: 0 0 8px;
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-      }
-
-      .output {
-        min-height: 92px;
-        margin: 0;
-        padding: 15px;
-        border: 3px solid var(--ink);
-        background: var(--paper);
-        overflow-wrap: anywhere;
-        font-size: clamp(1.45rem, 3vw, 2rem);
-        font-weight: 900;
-        letter-spacing: -0.04em;
-        line-height: 1.1;
-        text-transform: uppercase;
-      }
-
-      .output.has-greeting {
-        background: var(--pink);
-        animation: pop 220ms ease-out;
-      }
-
-      .output-name {
-        color: var(--blue);
-        -webkit-text-stroke: 1px var(--ink);
-      }
-
-      .sticker {
-        position: absolute;
-        top: -30px;
-        right: -24px;
-        display: grid;
-        width: 78px;
-        height: 78px;
-        place-items: center;
-        border: 3px solid var(--ink);
-        border-radius: 50%;
-        background: var(--acid);
-        box-shadow: 4px 4px 0 var(--ink);
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.68rem;
-        font-weight: 900;
-        line-height: 1.1;
-        text-align: center;
-        text-transform: uppercase;
-        transform: rotate(12deg);
-      }
-
-      .ticker {
-        overflow: hidden;
-        border: var(--border);
-        background: var(--ink);
-        color: var(--white);
-        box-shadow: 5px 5px 0 var(--pink);
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.85rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        white-space: nowrap;
-      }
-
-      .ticker-track {
-        display: flex;
-        width: max-content;
-        animation: scroll 24s linear infinite;
-      }
-
-      .ticker-track span {
-        padding: 13px 0;
-      }
-
-      .footer {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        padding-top: 22px;
-        font-family: "Courier New", Courier, monospace;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-      }
-
-      .footer p {
-        margin: 0;
-      }
-
-      @keyframes scroll {
-        to {
-          transform: translateX(-50%);
-        }
-      }
-
-      @keyframes pop {
-        0% {
-          transform: scale(0.96) rotate(-1deg);
-        }
-        70% {
-          transform: scale(1.02) rotate(0.5deg);
-        }
-        100% {
-          transform: scale(1) rotate(0);
-        }
-      }
-
-      @media (max-width: 850px) {
-        .hero {
-          grid-template-columns: 1fr;
-          gap: 60px;
-          padding: 55px 0;
-        }
-
-        h1 {
-          font-size: clamp(4.6rem, 15vw, 7.5rem);
-        }
-
-        .intro {
-          max-width: 580px;
-        }
-
-        .greeting-machine {
-          width: min(100%, 560px);
-          justify-self: center;
-          transform: none;
-        }
-      }
-
-      @media (max-width: 520px) {
-        .page {
-          width: min(100% - 26px, 1180px);
-          padding-top: 18px;
-        }
-
-        .status {
-          display: none;
-        }
-
-        .hero {
-          gap: 48px;
-          padding: 44px 0 48px;
-        }
-
-        h1 {
-          font-size: clamp(3.8rem, 20vw, 6rem);
-        }
-
-        h1 .outline {
-          -webkit-text-stroke-width: 2px;
-        }
-
-        .intro {
-          margin-top: 24px;
-          font-size: 0.9rem;
-        }
-
-        .machine-body {
-          padding: 22px 18px;
-        }
-
-        .sticker {
-          top: -36px;
-          right: -4px;
-          width: 66px;
-          height: 66px;
-          font-size: 0.6rem;
-        }
-
-        .greeting-machine {
-          box-shadow: 8px 8px 0 var(--ink);
-        }
-
-        .footer {
-          flex-direction: column;
-          gap: 8px;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          scroll-behavior: auto !important;
-          animation-duration: 0.01ms !important;
-          animation-iteration-count: 1 !important;
-          transition-duration: 0.01ms !important;
-        }
-      }
-    </style>
+    <meta name="description" content="A local-first proof of concept that discovers and replays read-only IXL Analytics API calls." />
+    <title>IXL Data — Parent API Proof of Concept</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./assets/styles.css" />
+    <script type="module" src="./assets/app.js"></script>
   </head>
   <body>
-    <div class="page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page-shell">
       <header class="topbar">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">✳</span>
-          Hello / World
-        </div>
-        <div class="status">
+        <a class="brand" href="./" aria-label="IXL Data POC home">
+          <span class="brand-mark" aria-hidden="true">↗</span>
+          <span>IXL / DATA POC</span>
+        </a>
+        <div class="connection" id="connection-status" data-connected="checking">
           <span class="status-dot" aria-hidden="true"></span>
-          System online · No manners required
+          <span id="connection-label">Checking companion</span>
         </div>
       </header>
 
-      <main>
+      <main id="main">
         <section class="hero" aria-labelledby="page-title">
           <div class="hero-copy">
-            <p class="eyebrow">A tiny experiment in being friendly</p>
-            <h1 id="page-title">
-              Small app.
-              <span class="outline">Big</span>
-              <span class="highlight">Hello.</span>
-            </h1>
+            <p class="eyebrow">Parent account · Indy · Read only</p>
+            <h1 id="page-title">Practice data.<br /><span>Made portable.</span></h1>
             <p class="intro">
-              No accounts. No algorithms. No small talk. Just type your name
-              and let this little corner of the internet say hello.
+              Discover the API calls behind IXL Analytics, replay the safe ones,
+              and bring Indy’s activity and skill progress back here.
             </p>
+            <ul class="privacy-list" aria-label="Privacy properties">
+              <li>No password handling</li>
+              <li>No cookie storage</li>
+              <li>No student data server</li>
+            </ul>
           </div>
 
-          <div class="greeting-machine">
-            <div class="sticker" aria-hidden="true">100%<br />human<br />powered</div>
-            <div class="machine-header">
-              <span>Greeting_machine.exe</span>
-              <div class="window-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </div>
+          <div class="connector-card">
+            <div class="card-header">
+              <span>DATA_CONNECTOR.EXE</span>
+              <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
             </div>
-
-            <div class="machine-body">
-              <p class="step">
-                <span class="step-number">01</span>
-                Identify yourself
+            <div class="card-body">
+              <div class="student-badge" aria-hidden="true">I</div>
+              <p class="card-kicker">01 · Request data</p>
+              <h2>Ready when you are.</h2>
+              <p class="card-copy">
+                We’ll open IXL in a new tab. Log in there if asked and select
+                Indy’s Analytics page. You won’t need to paste anything.
               </p>
-              <form id="greeting-form" novalidate>
-                <label for="name">What should we call you?</label>
-                <input
-                  class="name-input"
-                  id="name"
-                  name="name"
-                  type="text"
-                  placeholder="TYPE YOUR NAME..."
-                  autocomplete="name"
-                  maxlength="60"
-                  aria-describedby="name-error"
-                  required
-                />
-                <button class="submit-button" type="submit">
-                  Say hello
-                  <span class="button-arrow" aria-hidden="true">↗</span>
-                </button>
-                <p class="error" id="name-error" role="alert"></p>
-              </form>
-
-              <div class="output-wrap">
-                <p class="output-label">02 · Your extremely personal greeting</p>
-                <p class="output" id="greeting" aria-live="polite" aria-atomic="true">
-                  Waiting for a name...
-                </p>
-              </div>
+              <button class="primary-button" id="get-data" type="button" disabled>
+                <span id="get-data-label">Checking extension…</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="text-button" id="sample-data" type="button" hidden>Preview with synthetic data</button>
+              <p class="request-note">Chrome companion extension required</p>
             </div>
           </div>
         </section>
 
-        <div class="ticker" aria-hidden="true">
-          <div class="ticker-track">
-            <span>
-              HELLO, YOU! &nbsp; ✳ &nbsp; NICE TO SEE YOU! &nbsp; ✳ &nbsp;
-              WELCOME TO THE INTERNET! &nbsp; ✳ &nbsp; HAVE A GREAT DAY! &nbsp; ✳ &nbsp;
-            </span>
-            <span>
-              HELLO, YOU! &nbsp; ✳ &nbsp; NICE TO SEE YOU! &nbsp; ✳ &nbsp;
-              WELCOME TO THE INTERNET! &nbsp; ✳ &nbsp; HAVE A GREAT DAY! &nbsp; ✳ &nbsp;
-            </span>
+        <section class="run-panel" id="run-panel" aria-label="Data request progress">
+          <div class="run-heading">
+            <div>
+              <p class="section-label">Connection pipeline</p>
+              <h2 id="run-title">Waiting for your request</h2>
+            </div>
+            <span class="run-state" id="run-state">IDLE</span>
           </div>
-        </div>
+          <p class="run-message" id="run-message" role="status" aria-live="polite">
+            Install the companion, then choose “Get my IXL data” to begin.
+          </p>
+          <ol class="pipeline" id="pipeline">
+            <li data-step="open"><span>01</span><strong>Open IXL</strong><small>Authenticate on ixl.com</small></li>
+            <li data-step="discover"><span>02</span><strong>Discover</strong><small>Observe JSON requests</small></li>
+            <li data-step="replay"><span>03</span><strong>Replay</strong><small>Read-only API calls</small></li>
+            <li data-step="display"><span>04</span><strong>Display</strong><small>Indy’s data returns here</small></li>
+          </ol>
+          <div class="error-box" id="error-box" role="alert" hidden>
+            <strong id="error-title">Couldn’t retrieve the data</strong>
+            <p id="error-message"></p>
+          </div>
+        </section>
+
+        <section class="results" id="results" aria-labelledby="results-title" hidden>
+          <div class="sample-banner" id="sample-banner" hidden>
+            Synthetic preview — these are not IXL results.
+          </div>
+          <div class="results-heading">
+            <div>
+              <p class="section-label">Latest API response</p>
+              <h2 id="results-title"><span id="student-name">Indy</span>’s dashboard</h2>
+              <p class="fetched-at">Fetched <time id="fetched-at"></time></p>
+            </div>
+            <div class="verified-badge" id="verified-badge">API RESULT</div>
+          </div>
+
+          <div class="warning-box" id="warning-box" hidden>
+            <strong>Worth checking</strong>
+            <ul id="warning-list"></ul>
+          </div>
+
+          <div class="summary-grid" aria-label="Result summary">
+            <article><span id="summary-skills">0</span><p>Skills recognized</p></article>
+            <article><span id="summary-activity">0</span><p>Activity records</p></article>
+            <article><span id="summary-questions">—</span><p>Questions recorded</p></article>
+            <article><span id="summary-minutes">—</span><p>Minutes recorded</p></article>
+          </div>
+
+          <section class="data-section" aria-labelledby="activity-title">
+            <div class="data-heading">
+              <div><p class="section-label">Recent practice</p><h3 id="activity-title">Activity</h3></div>
+              <span id="activity-count">0 records</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Date</th><th scope="col">Skill</th><th scope="col">Questions</th><th scope="col">Time</th><th scope="col">SmartScore</th></tr></thead>
+                <tbody id="activity-body"></tbody>
+              </table>
+              <p class="empty-table" id="activity-empty" hidden>No recent activity records were recognized.</p>
+            </div>
+          </section>
+
+          <section class="data-section" aria-labelledby="skills-title">
+            <div class="data-heading">
+              <div><p class="section-label">Learning map</p><h3 id="skills-title">Skill progress</h3></div>
+              <span id="skills-count">0 records</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Skill</th><th scope="col">Subject</th><th scope="col">SmartScore</th><th scope="col">Proficiency</th><th scope="col">Questions</th><th scope="col">Time</th><th scope="col">Last practiced</th></tr></thead>
+                <tbody id="skills-body"></tbody>
+              </table>
+              <p class="empty-table" id="skills-empty" hidden>No skill-progress records were recognized.</p>
+            </div>
+          </section>
+        </section>
+
+        <section class="diagnostics" id="diagnostics" hidden>
+          <details>
+            <summary>Sanitized diagnostics <span>Paths and JSON keys only</span></summary>
+            <div class="diagnostics-body">
+              <p>Review the report before sharing it. It contains no cookie values, authorization headers, query values, or API response values.</p>
+              <button class="secondary-button" id="copy-diagnostics" type="button">Copy diagnostic report</button>
+              <span id="copy-status" role="status" aria-live="polite"></span>
+            </div>
+          </details>
+        </section>
+
+        <section class="setup" id="setup">
+          <details id="setup-details">
+            <summary>One-time companion setup <span>Chrome / Chromium</span></summary>
+            <div class="setup-grid">
+              <ol>
+                <li>Open <code>chrome://extensions</code>.</li>
+                <li>Turn on <strong>Developer mode</strong>.</li>
+                <li>Choose <strong>Load unpacked</strong> and select this project’s <code>extension/</code> folder.</li>
+                <li>Reload this page, then request your data.</li>
+              </ol>
+              <p>The extension observes IXL’s network client—not the visible grades in its HTML. Login and session handling stay entirely on IXL.</p>
+            </div>
+          </details>
+        </section>
       </main>
 
-      <footer class="footer">
-        <p>Built with HTML, CSS + a little JavaScript.</p>
-        <p>© 2026 · Be nice to each other.</p>
+      <footer>
+        <p>Independent proof of concept · Not affiliated with IXL</p>
+        <p>HTML + JavaScript · Netlify + Chrome MV3</p>
       </footer>
     </div>
-
-    <script>
-      const form = document.querySelector("#greeting-form");
-      const nameInput = document.querySelector("#name");
-      const errorMessage = document.querySelector("#name-error");
-      const greeting = document.querySelector("#greeting");
-
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const name = nameInput.value.trim().replace(/\s+/g, " ");
-
-        if (!name) {
-          errorMessage.textContent = "HEY! We need a name first.";
-          nameInput.setAttribute("aria-invalid", "true");
-          nameInput.focus();
-          return;
-        }
-
-        errorMessage.textContent = "";
-        nameInput.removeAttribute("aria-invalid");
-        greeting.textContent = "";
-
-        greeting.append(document.createTextNode('Hello, "'));
-        const nameSpan = document.createElement("span");
-        nameSpan.className = "output-name";
-        nameSpan.textContent = name;
-        greeting.append(nameSpan, document.createTextNode('"!'));
-        greeting.classList.remove("has-greeting");
-
-        // Restart the short pop animation when a new greeting is submitted.
-        void greeting.offsetWidth;
-        greeting.classList.add("has-greeting");
-      });
-
-      nameInput.addEventListener("input", () => {
-        if (nameInput.value.trim()) {
-          errorMessage.textContent = "";
-          nameInput.removeAttribute("aria-invalid");
-        }
-      });
-    </script>
+    <noscript><p class="noscript">JavaScript is required to connect to the companion extension.</p></noscript>
   </body>
 </html>

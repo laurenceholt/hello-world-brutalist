@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "IXL Data POC Companion",
+  "version": "0.1.0",
+  "description": "Observes and replays read-only IXL Analytics API calls for the local IXL data proof of concept.",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "host_permissions": [
+    "https://www.ixl.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "https://ixl-data-poc.netlify.app/*"
+      ],
+      "js": ["app-bridge.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": ["https://www.ixl.com/*"],
+      "js": ["ixl-observer.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": ["https://www.ixl.com/*"],
+      "js": ["ixl-bridge.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

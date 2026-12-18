@@ -1,0 +1,12 @@
+{
+  "name": "ixl-data-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static Netlify UI and Chrome companion for read-only IXL Analytics API discovery.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.js",
+    "test:syntax": "find assets extension -name '*.js' -exec node --check {} \\;"
+  }
+}

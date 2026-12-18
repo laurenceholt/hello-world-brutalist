@@ -1,0 +1,16 @@
+# Dependencies and local tooling
+node_modules/
+.netlify/
+.DS_Store
+
+# Never commit live IXL captures or exports
+*.har
+discovery/
+captures/
+*.raw.json
+*.private.json
+
+# Local environment files
+.env
+.env.*
+!.env.example
